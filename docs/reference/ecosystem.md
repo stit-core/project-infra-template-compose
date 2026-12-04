@@ -25,7 +25,7 @@
 
 | Шаблон → форк | Роль |
 |---|---|
-| `harness-template` → `<org>/harness` | корень проекта: карта проекта `CLAUDE.md`, общие настройки сессии, скиллы корня `/init-root` и `/root-status`; отсюда ведётся вся работа |
+| `harness-template` → `<org>/harness` | корень проекта: карта проекта `CLAUDE.md`, общие настройки сессии, скиллы корня `/init-root`, `/root-status` и `/plan-fact`; отсюда ведётся вся работа |
 | `business-strategy-template` → `<org>/strategy` | design-time источник истины: бизнес, AJTBD, SWOT, Карта гипотез, Карта процесса-опыта, продукты (vision/surface, interface — Карта реализации историй, screens, fsd, слой страницы сайта, дизайн, telegram-bot-flow, mobile, services + domains), ИТ-периметр |
 | `project-infra-template-compose` → `<org>/infra` | runtime проекта (docker-compose на VPS) и **хаб**: программы сквозных задач, выкатка тегов (`make bump`) |
 | `go-backend-template` → `<org>/backend` | Go-сервис; в стеке хаба — сервис `backend` из коробки |
