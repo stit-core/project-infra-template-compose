@@ -14,7 +14,7 @@ blocked-by: —
 потребителей. Итог — на стенде шаблона с настоящими образами проходят вход и раздел «Пользователи».
 
 ## Контекст
-- **Пути.** `M` = `/home/mm/git/stit-core/local/spa-audit`, `S` = `/home/mm/git/stit-core`. Трек работает в worktree
+- **Пути.** `M` = `../local/frontend-stand` (локальная папка стенда вне git), `S` = `..` (корень шаблонов). Трек работает в worktree
   `M/wt-add-frontend-service` (ветка `audit/add-frontend-service` от `f2199c3`); материалы трека — `P` =
   `M/add-frontend-service`. Соседи — только чтение: `S/go-backend-template` (в его дереве ничего не запускается —
   исходники берёт `git archive`), `S/spa-frontend-template`, `S/business-strategy-template`.
@@ -45,11 +45,11 @@ blocked-by: —
 - **Исходная картина** (`f2199c3`): `compose/frontend.yml` нет; `compose/backend.yml` — healthcheck через `wget`,
   которого нет в образе, без обязательных env, без NATS и migrate; `make bump` пересоздаёт сервис без зависимостей;
   `make check` без `.env` compose не разбирает (`compose syntax SKIP`).
-- **Стенд** — «VPS в контейнере» по образцу `S/stit-ssr-audit/p7/stand.sh`: `P/stand.sh` — dind без проброса
+- **Стенд** — «VPS в контейнере» по образцу стенда сайта (`stand.sh`): `P/stand.sh` — dind без проброса
   портов, клон ветки трека (и поверх — рабочее дерево), `.env` от `make new-env` (`ENV=dev`, `DOMAIN=p9.test`).
   Прогон — одним вызовом `M/exclusive.sh P/stand.sh run <сценарий>` (сценарии — `P/scenarios/`): поднять, проверить,
   погасить; «на стенде `X`» — команда `X` внутри прогона, `scurl` — `curl -sk` с `--resolve` на edge стенда. Образы
-  и контейнер стенда — с префиксом `spa-audit-add-frontend-service`: бэкенд (api, migrate, seed-admin) — локальной
+  и контейнер стенда — с префиксом `stand-add-frontend-service`: бэкенд (api, migrate, seed-admin) — локальной
   сборкой из `git archive` ревизии `P/backend.rev`; кабинет — образ по контракту. Registry у стенда нет: образы
   сервис-репо загружены в его dockerd под `127.0.0.1:5000/p9/<svc>:<тег>`, тег без образа получает отказ pull.
   Условия дирижёра: образы стека — те, что закреплены в compose шаблона; перед запуском — 3 ГБ свободной памяти;
@@ -175,7 +175,7 @@ blocked-by: —
   `P/coverage.md` — пункты аудита → шаги, таблица env и блоков накопителя бэкенда, ожидания к образу кабинета,
   набор поломок, grep-список прозы; исходная картина на `f2199c3` записана
   - Проверка: `M/exclusive.sh P/stand.sh run baseline f2199c3` → always-on healthy, бэкенд на стеке `f2199c3` не
-    healthy (факты — `P/baseline.log`); после прогона в `docker ps -a` нет `spa-audit-add-frontend-service`
+    healthy (факты — `P/baseline.log`); после прогона в `docker ps -a` нет `stand-add-frontend-service`
     · Зависит от: —
   - Сделано: `P/stand.sh` (`build` — бинари бэкенда из `git archive` `4a37eab` без сети; `images`; `run`),
     `P/scenarios/`, `P/coverage.md`. Исходная картина — ✓ 11, ✗ 0: always-on healthy; с профилями

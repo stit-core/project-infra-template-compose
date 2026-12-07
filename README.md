@@ -1,128 +1,182 @@
-<div align="center">
-
 # project-infra-template-compose
 
-### Проектная VPS-инфра одним docker-compose стеком
-
-IaC-шаблон проектной инфры: один форк = один проект = один VPS на среду. Edge,
-Postgres, MinIO, backend, кабинет, индексируемый сайт, backup — декларативно,
-секреты в `.env` на VPS. Форк → `<org>/infra`, разворот за день.
+Шаблон проектной инфраструктуры и операционного хаба стандарта `stit-core`: декларативный стек
+Docker Compose одного VPS на среду (Traefik v3 + CrowdSec, Postgres 17, Silo S3, restic-бэкап,
+Go-бэкенд с NATS JetStream, React-кабинет и Astro-сайт). ИИ-агенты (`Claude Code, Codex,
+Antigravity`) ведут форк `<org>/infra` через обвязку скиллов и правил, строгий гейт `make check`,
+дотошную проверку живого рантайма и чистую ресурсную дисциплину.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-2563eb)](LICENSE)
 [![Часть stit](https://img.shields.io/badge/stit-открытые_шаблоны-6366f1)](https://github.com/stit-core)
-[![Stack](https://img.shields.io/badge/stack-Docker_Compose-0ea5e9)](#что-внутри)
+[![Version](https://img.shields.io/badge/version-0.1.0-0ea5e9)](.template/version)
 [![Edge](https://img.shields.io/badge/edge-Traefik_v3_%2B_CrowdSec-22c55e)](#что-внутри)
-[![Secrets](https://img.shields.io/badge/secrets-plain_.env-000000)](#принципы)
 
-</div>
+> Разработка ведётся в Gitea (`git.stit.tech/stit-core/project-infra-template-compose`), публичное зеркало — [github.com/stit-core/project-infra-template-compose](https://github.com/stit-core/project-infra-template-compose). Сводная карта стандарта — в [профиле stit-core](https://github.com/stit-core).
 
-> Разработка идёт в приватном Gitea (`git.stit.tech/stit-core/project-infra-template-compose`), публичное зеркало — [github.com/stit-core/project-infra-template-compose](https://github.com/stit-core/project-infra-template-compose). Как с ним работать вне инфраструктуры stit — в [профиле stit-core](https://github.com/stit-core).
+## Место в проекте и процесс
 
----
-
-## Место в экосистеме
+Проект стандарта `stit-core` живёт в единой папке `~/git/<org>/`, развёрнутой из шаблона корня
+[`harness-template`](https://github.com/stit-core/harness-template): все репозитории организации
+лежат внутри вложенными папками, а работа ведётся из корня одной сессией агента по карте
+`CLAUDE.md` (`AGENTS.md`, канон — [`docs/reference/project-root.md`](docs/reference/project-root.md)).
+До написания кода продукт, дизайн-система, макеты, FSD-карта, домены и ИТ-периметр проектируются в
+`strategy/` (форк [`business-strategy-template`](https://github.com/stit-core/business-strategy-template)).
 
 ```text
-~/git/<org>/                        корень проекта из harness-template: CLAUDE.md — карта проекта,
-│                                   отсюда ведётся работа
-├─ strategy/                        design-time SoT: продукт, UX и макет, домены — проектируется первым
-├─ infra/   ← вы здесь              хаб: программы сквозных задач, выкатка тегов (make bump);
-│                                   один VPS на среду
-├─ backend/ frontend/ site/ <bot>/  образ в registry своим /release → выкатка через infra
-└─ mobile/                          релиз — в магазины
+~/git/<org>/                        корень проекта (<org>/harness): CLAUDE.md / AGENTS.md, .claude/, .agents/, local/
+├─ strategy/                        design-time источник истины: продукт, облик, макеты, FSD-карта, домены
+├─ infra/   ← вы здесь              хаб проекта и рантайм VPS: сквозные программы, выкатка (make bump), приёмка
+├─ backend/ frontend/ site/ <bot>/  выпуск образа своим /release в реестр → выкатка через хаб infra/
+└─ mobile/                          выпуск приложения в магазины своим /release
 ```
 
-Корень проекта `~/git/<org>/` заводится из шаблона корня `harness-template`; форки одной орги лежат
-в нём, и работа ведётся из корня: одна сессия Claude Code работает в каждом репо его скиллами, карта
-проекта — корневой `CLAUDE.md` ([`docs/reference/project-root.md`](docs/reference/project-root.md)).
-Проект проектируется до кода — в `<org>/strategy` (форк
-[`business-strategy-template`](https://github.com/stit-core/business-strategy-template)): от
-продукта и облика через макет и FSD-карту к доменам, сервисам и ИТ-периметру. Карта всех репо,
-операционный флоу и контракты — [`docs/reference/ecosystem.md`](docs/reference/ecosystem.md).
+Форк `<org>/infra` решает две задачи: читает `vision.md`, `surface.md`, сервисы и ИТ-периметр из
+`../strategy`, чтобы развернуть стек сервера под продукт, и служит **хабом** проекта — ведёт
+программы сквозных задач по репозиториям, разбирает блоки `=== INFRA HANDOFF ===` соседних релизов,
+выкатывает образы (`make bump`) и проводит машинную приёмку (`make accept`).
+
+В этом репозитории хранится полный канон экосистемы
+[`docs/reference/ecosystem.md`](docs/reference/ecosystem.md), связывающий шаблоны сервисов
+([`go-backend-template`](https://github.com/stit-core/go-backend-template),
+[`spa-frontend-template`](https://github.com/stit-core/spa-frontend-template),
+[`seo-frontend-template`](https://github.com/stit-core/seo-frontend-template),
+[`telegram-bot-template`](https://github.com/stit-core/telegram-bot-template),
+[`mobile-template`](https://github.com/stit-core/mobile-template)), общие библиотеки китов
+([`golibinfra`](https://github.com/stit-core/golibinfra),
+[`pylibinfra`](https://github.com/stit-core/pylibinfra)) и эталонное приложение методов
+[`stit-core-app`](https://github.com/stit-core-app).
 
 ## Что внутри
 
-| Слой | Что | Активация |
+| Слой | Состав | Активация |
 |---|---|---|
-| **Edge** | Traefik v3 + CrowdSec — HTTP-01 LE, WAF, IP-bans, журнал доступа, allowlist поисковых и ИИ-ботов | always-on |
-| **Landing** | заглушка корня `${DOMAIN}` под LE-cert до первого деплоя сайта | always-on |
-| **DB** | Postgres 17 | profile `postgres` |
-| **Storage** | Silo — форк MinIO (S3 + Console) | profile `storage` |
-| **Backup** | restic + pg_dumpall + crond (alpine), daily → restic-репо | profile `storage` |
-| **App** | backend, образ из registry (`REGISTRY_HOST`, дефолт `git.stit.tech`); миграции — init-контейнером, шина — NATS с JetStream | profile `backend` |
-| **Cabinet** | кабинет `<org>/frontend` на `app.${DOMAIN}`, его `/api` — бэкенду (один origin) — `compose/frontend.yml`; приёмка — `make accept SVC=frontend` | profile `frontend` |
-| **Site** | индексируемый сайт `<org>/site` на корне `${DOMAIN}` (`www` → корень) — `compose/site.yml`; приёмка — `make accept SVC=site` | profile `site` |
+| **Edge** | Traefik v3 + CrowdSec — TLS Let's Encrypt (HTTP-01), WAF, журнал доступа, белые списки поисковых и ИИ-ботов | всегда включён |
+| **Landing** | лёгкая заглушка корня `${DOMAIN}` для выпуска сертификата до первого релиза сайта | всегда включён |
+| **DB** | PostgreSQL 17 с преднастроенным `postgresql.conf` под малый VPS | профиль `postgres` |
+| **Storage** | Silo (сопровождаемый форк MinIO: S3 API и Console) + одноразовый `minio-init` | профиль `storage` |
+| **Backup** | `restic` + `pg_dumpall` + `crond`, ежедневные зашифрованные снапшоты во внешний S3 | профиль `storage` |
+| **App & Bus** | Go-бэкенд из `REGISTRY_HOST`, init-контейнер миграций `backend-migrate`, шина NATS с JetStream | профиль `backend` |
+| **Cabinet** | кабинет `<org>/frontend` на `app.${DOMAIN}` (rootless, `read_only`), `/api` на тот же бэкенд (один origin) | профиль `frontend` |
+| **Site** | индексируемый сайт `<org>/site` на `${DOMAIN}` (`www` → 301 на корень), лимиты формы, замок не-прод сред | профиль `site` |
 
-Always-on поднимается на identity + ACME из `.env`; остальное — opt-in через
-`COMPOSE_PROFILES`, по мере заполнения их секций секретов в `.env`. Дефолт — single-host;
-Postgres / MinIO можно вынести на отдельные хосты (split) — см.
-[`docs/reference/architecture.md`](docs/reference/architecture.md).
+**Инженерные гарантии и ресурсная гигиена:**
 
-## Быстрый старт
+- **Никаких ручных правок мимо Git:** вся топология декларативна в `compose/*.yml` и `configs/*.tpl`,
+  ручные SSH-хотфиксы отслеживаемых файлов на сервере запрещены.
+- **Один `.env` на среду = один физический VPS:** все секреты, параметры среды и теги образов
+  (`<SVC>_TAG`) живут только в `.env` на сервере (`chmod 600`, вне Git).
+- **Ресурсная дисциплина:** базовый плейбук настраивает на VPS сжатый swap `zram` (`zstd`), а у
+  каждого контейнера в `compose/*.yml` задан явный потолок памяти `mem_limit`.
+- **Проверка реального рантайма:** статический гейт собирает полную модель Compose без живого
+  сервера, а после выкатки серверный смоук (`make status`), машинная приёмка (`make accept`) и
+  проверка логов без тихих `WARN`/`ERROR` подтверждают живой контур за edge.
 
-Полный путь (доступ к registry → bootstrap VPS → профили → `/init-project`) —
-**[`docs/getting-started.md`](docs/getting-started.md)**. Коротко, три шага:
+**Основные скиллы обвязки (`.claude/skills/` и `.agents/skills/`):**
 
-**1. Форк и доступ к registry** (один раз на проект): `Use this template` → `<org>/infra`,
-клон в корень проекта (`~/git/<org>/infra`); Gitea-аккаунт с PAT, которым VPS будет пуллить образы
-сервисов.
+| Скилл | Назначение |
+|---|---|
+| `/smartdev` | точка входа сессии: сводка `make status`, выбор режима и ведение по петле `RED → GREEN` |
+| `/init-project` | оркестратор первичной привязки форка к продукту из `../strategy` |
+| `/stack-deep-dive`, `/service-deep-dive` | проектирование карты сервисов `docs/project/stack.md` и паспортов `docs/project/services/*.md` |
+| `/de-template` | очистка шаблонной меты, вывод `COMPOSE_PROFILES` и удаление неиспользуемых фрагментов |
+| `/bootstrap-vps` | подготовка чистого VPS через Ansible (`zram` `zstd`, SSH hardening, Docker, deploy-key) |
+| `/plan`, `/triage` | планирование задач и сквозных программ в `.claude/plans/`; раскрутка сбоев до первопричины |
+| `/add-service`, `/dr-restore`, `/upgrade` | подключение нового контейнера; восстановление БД из `restic`; обновление обвязки из `template` |
 
-**2. Bootstrap VPS** (один VPS на среду): поднять чистый VPS и завести identity:
+## Быстрый старт и форк
+
+Полный пошаговый маршрут описан в [`docs/getting-started.md`](docs/getting-started.md).
+
+**1. Создание форка и защита шаблона от случайного push:**
+
+Создайте `<org>/infra` через **Use this template** в Gitea, склонируйте внутрь корня проекта и сразу
+закройте запись в `template`:
+
 ```bash
-cp ansible/inventory.example.ini ansible/inventory.ini   # host/IP (gitignored)
+cd ~/git/<org> && git clone git@git.stit.tech:<org>/infra.git && cd infra
+git remote add --no-tags template git@git.stit.tech:stit-core/project-infra-template-compose.git
+git remote set-url --push template no_push
+make setup
+```
+
+**2. Привязка к продукту:**
+
+В сессии агента запустите `/init-project`: скилл прочитает `../strategy`, проведёт через
+`/stack-deep-dive` и `/service-deep-dive` до `status: stable` и передаст управление `/de-template`
+для настройки профилей и очистки шаблонной меты.
+
+**3. Подготовка VPS и первый деплой (`/bootstrap-vps`):**
+
+```bash
+cp ansible/inventory.example.ini ansible/inventory.ini   # укажите IP, project_name и repo URL
 ansible-galaxy collection install -r ansible/requirements.yml
 ansible-playbook -i ansible/inventory.ini ansible/bootstrap.yml
-# на VPS, в /opt/<p>-infra:
-PROJECT_NAME=acme ENV=prod DOMAIN=acme.com ACME_EMAIL=ops@acme.com \
-  make new-env                   # .env (chmod 600) — единственный источник секретов
+# на VPS в /opt/<project>-infra:
+PROJECT_NAME=acme ENV=prod DOMAIN=acme.example ACME_EMAIL=ops@acme.example make new-env
 ```
 
-**3. Первый деплой** (с рабочей станции оператора):
+С рабочей станции выкатите базовый стек (`traefik`, `crowdsec`, `landing`):
+
 ```bash
-make ship        # check + push + (на main) ssh-deploy. На чистом дереве MSG не нужен.
+make ship
 ```
-Минимальный стек (traefik / crowdsec / landing) живёт сразу. Дальше — активация профилей: допиши
-переменные профиля (см. `.env.example`) в `.env` на VPS и добавь профиль в `COMPOSE_PROFILES`.
-Движки (`postgres`, `storage`) поднимает `make ship`; бэкенд, кабинет и сайт — тегом:
-`make bump SVC=backend|frontend|site TAG=vX.Y.Z`, у кабинета и сайта затем приёмка —
-`make accept SVC=frontend` / `make accept SVC=site` (первый релиз на среде —
-[`docs/reference/ecosystem.md`](docs/reference/ecosystem.md)).
 
-## Принципы
+Дальше включайте профили в `.env` на VPS по мере заполнения их секретов из `.env.example`: движки
+(`postgres`, `storage`) поднимает `make ship`, а сервисы кода (`backend`, `frontend`, `site`) —
+первый тег `make bump SVC=<svc> TAG=vX.Y.Z` с последующей приёмкой `make accept SVC=frontend|site`.
 
-- **Конфиг → код.** Всё декларативно в `compose/*.yml` и `configs/`. Нет «только на сервере».
-- **Всё в .env.** Один файл на VPS (chmod 600, gitignored) — identity, ACME,
-  image-теги, секреты профилей. Оператор заполняет и ротирует руками.
-- **Multi-env физически.** Один шаблон, N VPS, у каждого свой `ENV` и свой `.env`.
-- **Lazy stack.** Минимальный стек без секретов профилей; profiled-сервисы — по мере заполнения `.env`.
-- **Локальный CI.** Образы сервисов собирает и пушит их репо (`/release`); `make ship` пушит код инфры + ssh-деплоит, `make bump` выкатывает тег.
+**4. Штатное обновление обвязки из шаблона (`/upgrade`):**
 
-## Контракты
+```bash
+make template-update                       # список новых тегов шаблона и их аннотации
+make template-update TO=vX.Y.Z PATHS=-     # трёхсторонний перенос обвязки (.template/paths)
+make setup && make check
+```
 
-- **Registry** — образы сервисов тянутся из `REGISTRY_HOST` (дефолт `git.stit.tech`); тег —
-  `<SVC>_TAG` в `.env`, выкатка — `make bump SVC=<svc> TAG=<tag>`.
-- **API** — `openapi.json` на теге бэкенда; кабинет ходит в API по `/api` своего адреса (один origin),
-  остальные клиенты — по `api.<домен>` ([`docs/reference/ecosystem.md`](docs/reference/ecosystem.md)).
-- **`.env`-контракт и multi-env** — [`.claude/rules/multi-env.md`](.claude/rules/multi-env.md).
-- **Restore из backup'а** — `make restore-pg SNAPSHOT=latest`
-  ([`docs/reference/runbook.md`](docs/reference/runbook.md)).
+## Команды и гейты
 
-## Навигация
+Все операции выполняются через `make <verb>` (`make help`). Ops-команды автоматически проксируются
+на VPS по SSH, если локально нет серверного `.env`.
 
-| Куда | Зачем |
+| Команда | Назначение |
 |---|---|
-| [`docs/getting-started.md`](docs/getting-started.md) | путь от форка до работающего VPS |
-| [`docs/reference/`](docs/reference/) | архитектура · экосистема · корень проекта · runbook/DR |
-| [`CLAUDE.md`](CLAUDE.md) | точка входа для агента (ядро + роутер); дневной флоу — `/smartdev` |
-| `make help` | полный словарь команд |
+| `make check` | единый гейт перед коммитом и push (`validate` + `doctor` + `plan-check` + `project-check`) |
+| `make validate` | синтаксис Compose на всех профилях, пины образов, `mem_limit`, `.tpl`, `.env.example`, frontmatter и `.agents/`, безопасность edge |
+| `make doctor` | preflight живой среды (`.env`, Docker Engine ≥ 25, рендер конфигов, DNS, теги образов, реестр ботов) |
+| `make status` | локальная сводка планов и версии шаблона + серверный смоук VPS (`-- host --`, `-- containers --`, `-- edge --`, сервисы) |
+| `make ship MSG="…"` | коммит, прогон `make check`, `git push` и (на ветке `main`) деплой на VPS по SSH |
+| `make bump SVC= TAG=` | выкатка образа из реестра: обновляет `<SVC>_TAG` в `.env`, гоняет `<svc>-migrate`, ждёт `healthy` (при сбое откатывает тег) |
+| `make migrate SVC= CMD=` | разовый запуск init-контейнера миграций (`version`, `up`, `down`, опционально `TAG=`) |
+| `make accept SVC=site\|frontend` | машинная приёмка сайта или кабинета за edge (маршруты, заголовки, CSP, WAF, один origin, чистота логов) |
+| `make backup` / `make restore-pg` | внеочередной снапшот в `restic` / восстановление PostgreSQL (`SNAPSHOT=latest`) |
+| `make bots-sources` / `make allowlist` | синхронизация реестра ИИ-ботов из `../site` и обновление списков сетей в CrowdSec |
+| `make template-update` | перенос обновлений обвязки из `refs/template/v*` (`TO=`, `PATHS=`, `A=--remote`) |
 
-## Часть экосистемы stit
+Когда в соседнем сервисе проходит `/release`, он печатает блок `=== INFRA HANDOFF ===` (`WHAT`,
+`ENV`, `PROXY`, `AI-BOTS`, `WHO`, `RISK`, `ACTION`) — хаб применяет его по шагам
+[`docs/reference/ecosystem.md`](docs/reference/ecosystem.md#handoff-блок-релиза).
 
-Это один из открытых шаблонов stit (Apache-2.0) — фундамент «-1 уровня»,
-берите бесплатно и владейте. Карта всех шаблонов и точка входа —
-**[витрина stit](https://github.com/stit-core)**. Нужна
-команда, стандарт или поддержка — **[пишите в Telegram @gommgo](https://t.me/gommgo)**.
+## Документация и статус
 
-## Лицензия
+| Документ | Содержание |
+|---|---|
+| [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md) | операционное ядро и маршрутизатор для ИИ-агентов |
+| [`docs/README.md`](docs/README.md) | полная карта документации репозитория |
+| [`docs/getting-started.md`](docs/getting-started.md) | путь потребителя от форка до работающего VPS (`[META]`, удаляется `/de-template`) |
+| [`docs/contributing.md`](docs/contributing.md) | устройство обвязки `.claude/` и `.agents/`, гейты и выпуск версий `.template/` |
+| [`docs/project/README.md`](docs/project/README.md) | контракт проектных артефактов `stack.md` и паспортов `services/*.md` |
+| [`docs/reference/architecture.md`](docs/reference/architecture.md) | архитектура слоёв, сетей, томов, секретов и опционального multi-host split |
+| [`docs/reference/ecosystem.md`](docs/reference/ecosystem.md) | канон экосистемы `stit-core`: репозитории, флоу, чтение из `strategy`, `INFRA HANDOFF` |
+| [`docs/reference/project-root.md`](docs/reference/project-root.md) | канон корня проекта `~/git/<org>/` из `harness-template` |
+| [`docs/reference/runbook.md`](docs/reference/runbook.md) | диагностика сигналов смоука и приёмки, откат миграций и план аварийного восстановления |
 
-**Apache-2.0** — см. [`LICENSE`](LICENSE).
+**Статус шаблона (`v0.1.0`):** базовый стек одного VPS (Edge, PostgreSQL, Silo S3, бэкап `restic`,
+бэкенд с миграциями и NATS, кабинет и сайт), статические гейты, серверный смоук, машинная приёмка и
+механизм обновления форков `make template-update` стабильны и готовы к работе. Финальная сквозная
+проверка браузерного входа на совмещённом стенде с релизным образом SPA ведётся по плану
+[`.claude/plans/add-frontend-service.md`](.claude/plans/add-frontend-service.md), кандидаты на
+следующие итерации — в [`.claude/plans/backlog.md`](.claude/plans/backlog.md).
+
+Открытый шаблон экосистемы [stit-core](https://github.com/stit-core) (вопросы и обратная связь —
+Telegram [@gommgo](https://t.me/gommgo)). Распространяется под лицензией **Apache-2.0**
+([`LICENSE`](LICENSE)).

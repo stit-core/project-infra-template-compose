@@ -60,7 +60,7 @@ make project-check
 | A.1 — `COMPOSE_PROFILES` | `.env.example` содержит непустой `COMPOSE_PROFILES=...` строкой |
 | A.2 — прунинг compose | в `compose/` нет `<name>.yml` для профилей, которых нет в карте |
 | A.3 — прунинг env-секций | в `.env.example` нет секций профилей, которых нет в карте |
-| A.4 — идентичность | `CLAUDE.md` не содержит «Шаблон проектной инфры stit» / `README.md` не «шаблон проектной инфры» |
+| A.4 — идентичность | `CLAUDE.md` и `README.md` не содержат «Шаблон проектной инфраструктуры» |
 | A.5 — scaffolding | `docs/getting-started.md` нет; в `.claude/plans/` нет планов, `backlog.md` — `_пусто_` |
 
 Прочитать `state/de-template.md`, если есть — он отражает применённые
@@ -158,8 +158,8 @@ make project-check
 .claude/plans/ (планы шаблона → fork-start).
 
 Ссылки в репо:
-- README.md ссылается на docs/getting-started.md в «Быстрый старт» и
-  «Навигация» — заменю на «см. stack.md / docs/project/ / <org>/strategy».
+- README.md ссылается на docs/getting-started.md в «Быстрый старт и форк» и
+  «Документация и статус» — заменю на «см. stack.md / docs/project/ / <org>/strategy».
 - CLAUDE.md ссылается на docs/getting-started.md в «Карта: где что» —
   заменю на «см. /init-project, /bootstrap-vps».
 - docs/README.md и docs/contributing.md ссылаются на getting-started —

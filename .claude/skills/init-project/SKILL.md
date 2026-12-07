@@ -56,8 +56,8 @@ cross-repo (форки сервис-репо, заполнение `.env` на V
 2. Прочитать `state/journey.md`, если есть — что зафиксировано.
 3. Прочитать `docs/project/{stack.md, services/*.md}` — реальное
    состояние инфра-артефактов. Прочитать продуктовый контекст cross-repo
-   из `<org>/strategy` (`docs/projects/<slug>/{vision,surface}.md`) — scope.
-   Sibling-репо нет — не падать, отметить next-step «склонируй `<org>/strategy`».
+   из `<org>/strategy` (`docs/projects/<slug>/{vision,surface}.md`) — границы продукта.
+   Соседней рабочей копии нет — не падать, отметить next-step «склонируй `<org>/strategy`».
 4. Сделать сводку «где мы на пути» (см. ниже) — короткой таблицей.
 5. **Сразу** `AskUserQuestion` (без ожидания свободного ответа): опции
    — «продолжить текущий этап», «перейти к следующему», «показать
@@ -66,15 +66,15 @@ cross-repo (форки сервис-репо, заполнение `.env` на V
 ## Pre-flight
 
 - [ ] Форк создан (Gitea → **Use this template** → `<org>/infra`),
-  склонирован локально.
-- [ ] `make setup` прогнан (git-хуки commit-msg + pre-commit).
+  склонирован локально, подключён `template` с `no_push`.
+- [ ] `make setup` прогнан (git-хуки `commit-msg`, `pre-commit`, `pre-push`).
 - [ ] Origin — не канонический `…stit-core/project-infra-template-compose`
   (это форк или throwaway). Канонический шаблон → СТОП, объяснить
   почему.
 
 ```bash
 git remote get-url origin
-ls -la .git/hooks/commit-msg .git/hooks/pre-commit 2>/dev/null
+ls -la .git/hooks/commit-msg .git/hooks/pre-commit .git/hooks/pre-push 2>/dev/null
 ```
 
 ## Сводка «где мы на пути»
@@ -83,7 +83,7 @@ ls -la .git/hooks/commit-msg .git/hooks/pre-commit 2>/dev/null
 
 | этап | признак `done` |
 |---|---|
-| **1. Продуктовый контекст** | `<org>/strategy/.../{vision,surface}.md` прочитаны, scope зафиксирован в state (или next-step «склонируй/заполни `<org>/strategy`», если sibling нет) |
+| **1. Продуктовый контекст** | `<org>/strategy/.../{vision,surface}.md` прочитаны, границы продукта зафиксированы в state (или next-step «склонируй/заполни `<org>/strategy`», если соседней копии нет) |
 | **2. Стек + карта сервисов** | `stack.md status=stable`, валидатор зелёный, `Service map` непуст |
 | **3. Hosted-сервисы** | каждый `services/<name>.md` (по `stack § Service map`, `hosting: here`) → `status=stable`, валидатор зелёный |
 | **4. Развёртывание** | `de-template` отработал: `COMPOSE_PROFILES` в `.env.example`, шаблонная мета зачищена (`CLAUDE.md` / `README.md` / `getting-started.md`), origin ≠ template |
@@ -113,16 +113,16 @@ ls -la .git/hooks/commit-msg .git/hooks/pre-commit 2>/dev/null
 
 - Прочитать `<org>/strategy/docs/projects/<slug>/{vision,surface}.md` (резолв
   пути — `docs/reference/ecosystem.md`; дефолт `../strategy`). Зафиксировать в
-  state scope: проблема продукта, какие поверхности (surfaces) и части он
+  state границы продукта: проблема продукта, какие поверхности (surfaces) и части он
   имеет — это вход для карты сервисов на этапе 2 (род `web-kind` веб-поверхности:
   `landing` и `site` — сервис `site`, `app` — сервис `frontend`, код `<org>/frontend`; одна поверхность — один
   форк).
-- Sibling-репо `<org>/strategy` нет или продукт в нём не спроектирован →
+- Соседней рабочей копии `<org>/strategy` нет или продукт в ней не спроектирован →
   **не блокировать**: записать next-step «склонируй `<org>/strategy` рядом /
   спроектируй продукт там (`/entrypoint`)» и вести стек по тому, что назовёт
   оператор (карта будет беднее, но проходима).
 - **Здесь ничего не авторим** — продуктовые доки read-only из этого репо.
-- Выход к этапу 2 — scope понятен (или зафиксирован пробел в state).
+- Выход к этапу 2 — границы продукта понятны (или зафиксирован пробел в state).
 
 ### 2. Спроектировать стек + карту сервисов → `/stack-deep-dive`
 
@@ -143,7 +143,7 @@ ls -la .git/hooks/commit-msg .git/hooks/pre-commit 2>/dev/null
 - Для каждого: если `services/<name>.md` нет — оператор делает
   `/service-deep-dive <name>` (режим A); если есть и `draft` —
   `/service-deep-dive <name>` (режим C).
-- Сервисы `hosting: external` — service-doc НЕ заводим. Запомнить в
+- Сервисы `hosting: external` — паспорт сервиса НЕ заводим. Запомнить в
   state как cross-repo next-step.
 - **Этот скилл сам не интервьюирует**. Сообщает оператору:
   «следующий — `/service-deep-dive <name>`», ждёт возврата.
@@ -162,15 +162,15 @@ ls -la .git/hooks/commit-msg .git/hooks/pre-commit 2>/dev/null
 
 ### 5. Финал
 
-- `make check` зелёный.
+- `make check` зелёный (все оставшиеся сервисы имеют `mem_limit`, `.env.example` без мёртвых ключей, симлинки `.agents/` валидны).
 - Сообщить оператору: онбординг закрыт.
 - Перечислить накопленные cross-repo next-steps (из state):
   - склонировать/заполнить `<org>/strategy` (продуктовый слой), если не сделан;
   - форки сервис-репо (сервисы с образом сервис-репо) и первые теги — `make bump` после профиля: бэкенд раньше
-    кабинета (порядок — `docs/reference/ecosystem.md`); что завести для `hosting: external`;
-  - секреты активных профилей в `.env` на VPS (оператор дописывает по `.env.example`);
+    кабинета, затем `make accept` и проверка `make logs` без тихих `WARN`/`ERROR` (порядок — `docs/reference/ecosystem.md`); что завести для `hosting: external`;
+  - секреты активных профилей в `.env` на VPS (оператор дописывает по `.env.example`; никаких ручных SSH-правок отслеживаемых файлов мимо Git);
   - сабдомены под LE-DNS.
-- Работу в сиблингах (инициализация форков, фичи до первого `/release`)
+- Работу в соседних репо (инициализация форков, фичи до первого `/release`)
   предложить вести общим планом здесь — `/plan`, фаза на репо
   (`CLAUDE.md § Оркестрация`).
 - Сообщить о следующем шаге: VPS среды ещё нет → `/bootstrap-vps`; уже
@@ -259,7 +259,7 @@ State — **коммитбл артефакт**, не приватная пам�
 1. Короткая сводка пути.
 2. **`AskUserQuestion`** с опциями:
    - «Открыть `## Cross-repo next-steps` для прохождения по списку»;
-   - «Завести общий план работ в сиблингах (`/plan`)»;
+   - «Завести общий план работ в соседних репо (`/plan`)»;
    - «Перейти к `/bootstrap-vps` (поднять VPS)»;
    - «Удалить `state/journey.md` (онбординг закрыт)»;
    - Other.
@@ -274,7 +274,7 @@ State — **коммитбл артефакт**, не приватная пам�
 - Не выполнять cross-repo (форки, `.env` на VPS) — только печатать
   next-steps в state и финале: работу в соседних репо ведёт сессия корня
   проекта (сама или фоновыми агентами) их обвязкой по плану здесь.
-- Не заводить service-doc для `hosting: external` — он только в карте.
+- Не заводить паспорт сервиса для `hosting: external` — он только в карте.
 - Не авторить продуктовые доки (`vision`/`surface`) в этом репо — они в
   `<org>/strategy`, читаются cross-repo (этап 1 — read-only).
 - Не пропускать карту сервисов (`stack § Service map`) ради «быстро

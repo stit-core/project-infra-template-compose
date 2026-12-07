@@ -10,7 +10,7 @@ A — Phase B (печать cross-repo next-steps).
 
 ### Маппинг (канон — `docs/project/README.md`)
 
-| service-doc | subtype | hosting | профиль |
+| паспорт сервиса | subtype | hosting | профиль |
 |---|---|---|---|
 | postgres | `datastore` | `here` | `postgres` |
 | minio | `datastore` | `here` | `storage` |
@@ -18,7 +18,7 @@ A — Phase B (печать cross-repo next-steps).
 | site (репо `<org>/site`) | `frontend` | `here` | `site` |
 | frontend (репо `<org>/frontend`) | `frontend` | `here` | `frontend` |
 | сервис на чужом хостинге (SaaS, соседний проект) | любой | `external` | — (cross-repo next-step) |
-| `infra` | `infra` | `here` | обычно always-on (см. service-doc) |
+| `infra` | `infra` | `here` | обычно always-on (см. паспорт сервиса) |
 
 ### Шаги
 
@@ -143,8 +143,8 @@ Identity (`PROJECT_NAME`/`ENV`/`DOMAIN`), `ACME_*`,
 
 | файл | что меняется | что НЕ трогать |
 |---|---|---|
-| `CLAUDE.md` | шапка/стек под имя проекта; убрать «шаблон stit», «копируется в `<client-org>/infra`», секцию «Что менять при копировании» | Карта где-что, оркестрация, rules, форвард-only |
-| `README.md` (корневой) | проектная шапка вместо «шаблон проектной инфры»; убрать «форкни»; короткое описание из продуктового `<org>/strategy/.../vision.md § Problem` (cross-repo) | reference-ссылки |
+| `CLAUDE.md` | шапка/стек под имя проекта; убрать «Шаблон проектной инфраструктуры…», «Форкается в `<org>/infra`», секцию «Адаптация в `<org>/infra`» | Карта где-что, оркестрация, дотошность и гигиена, стиль и границы, память и forward-only |
+| `README.md` (корневой) | проектная шапка вместо «Шаблон проектной инфраструктуры…»; убрать шаги создания форка из «Быстрый старт и форк»; короткое описание из продуктового `<org>/strategy/.../vision.md § Problem` (cross-repo) | команды, гейты и справочные ссылки |
 | `docs/reference/*` | НЕ трогать (общие reference-доки) | всё |
 | `docs/contributing.md` | НЕ трогать | всё |
 
@@ -153,16 +153,16 @@ Identity (`PROJECT_NAME`/`ENV`/`DOMAIN`), `ACME_*`,
 1. Прочитать продуктовый контекст cross-repo из `<org>/strategy`
    (резолв пути — `docs/reference/ecosystem.md`; дефолт `../strategy`):
    `docs/projects/<slug>/vision.md § Problem` (одна-две фразы — основа
-   шапки) + `surface.md` (контекст). Sibling-репо нет — спросить имя/
+   шапки) + `surface.md` (контекст). Соседней рабочей копии нет — спросить имя/
    описание проекта у оператора через `AskUserQuestion`.
 2. Прочитать текущий `CLAUDE.md` — найти и заменить шаблонные блоки на
    проектные. Маркеры шаблона:
-   - «Шаблон проектной инфры stit»;
-   - «Копируется в `<client-org>/infra`»;
-   - «Что менять при копировании в `<org>/infra`».
-3. Прочитать `README.md` — заменить «шаблон проектной инфры» на
-   проектное описание; убрать инструкцию «форкни»; оставить «Где
-   живёт» и команды.
+   - «Шаблон проектной инфраструктуры и хаба стандарта `stit-core`»;
+   - «Форкается в `<org>/infra`»;
+   - «Адаптация в `<org>/infra`».
+3. Прочитать `README.md` — заменить «Шаблон проектной инфраструктуры и операционного хаба…» на
+   проектное описание; убрать шаги создания форка из «Быстрый старт и форк»; оставить описание стека,
+   команды и карту документации.
 4. Дифф через Edit — каждый файл отдельно (reviewable).
 5. Записать в state «A.4 done».
 
@@ -185,10 +185,11 @@ Identity (`PROJECT_NAME`/`ENV`/`DOMAIN`), `ACME_*`,
    - `backlog.md` — заголовок, строка-пояснение и `_пусто_`.
 3. **Оставить** `docs/project/{services/*, stack}.md` — это инфра-доки
    проекта (карта + cross-cutting). Продуктовые доки — в `<org>/strategy`.
-4. **Оставить** `docs/project/_templates/` — система наследуется
-   (`/add-service` использует).
-5. **Оставить** deep-dive/init-project скилы (`.claude/skills/`) —
-   тоже наследуются.
+4. **Оставить** `docs/project/_templates/` и `.template/` (`version`, `paths`) — система наследуется
+   (`/add-service` и `/upgrade` используют их).
+5. **Оставить** рабочие скиллы (`.claude/skills/` и `.agents/skills/`); если после онбординга
+   удаляются одноразовые `init-project` и `de-template`, удалять и каталог в `.claude/skills/`, и
+   симлинк в `.agents/skills/`, чтобы не оставлять битых симлинков.
 
 ### Шаги
 
@@ -225,7 +226,7 @@ Identity (`PROJECT_NAME`/`ENV`/`DOMAIN`), `ACME_*`,
 ```
 ## Cross-repo next-steps (де-темплейт завершён)
 
-### 1. Сервисы из сиблинг-репо
+### 1. Сервисы из соседних репо
 - [ ] Форкнуть `<org>/backend` из `go-backend-template` — дальше его
       ведёт агент в `../backend`; образ пушит его `/release`.
 - [ ] Форкнуть `<org>/frontend` из `spa-frontend-template` (кабинет в карте) — так же, агент в

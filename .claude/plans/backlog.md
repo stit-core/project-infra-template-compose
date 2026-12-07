@@ -11,7 +11,7 @@
 - **bouncer-plugin-start** — плагин bouncer Traefik качает при каждом старте: без сети edge закрыт до её возврата
   (`abortOnPluginFailure`); версию закрепляет тег, хеш плагина (`hash`) не задан. Триггер: старт Traefik, сорвавшийся
   на загрузке плагина, или бамп плагина.
-- **smoke-journal-empty** — у пустого журнала (сразу после ротации, до первого запроса) смок печатает «первая запись —
+- **smoke-journal-empty** — у пустого журнала (сразу после ротации, до первого запроса) смоук печатает «первая запись —
   N ч назад»: `date -d ""` — полночь; `ATTENTION` от этого не ложный (порог 26 ч больше суток). Триггер: правка
   `scripts/tools/smoke.d/30-edge.sh`.
 - **landing-start-interval** — заглушка после пересоздания до первой пробы здоровья (интервал 30 с, без
@@ -27,7 +27,7 @@
 - **split-edge-backend** — роль `edge` (multi-host split) с профилем `backend` не разбирается: `depends_on` бэкенда и
   его миграций — на `postgres`, сервис вне набора файлов роли (`ROLE_FILES[edge]`, `scripts/deploy.sh`), а
   `make validate` наборы ролей не собирает. Триггер: первый split-разворот с бэкендом.
-- **cabinet-surfaces-gate** — `cabinet origin`, смок `-- frontend --` и `make accept SVC=frontend` знают одну кабинетную
+- **cabinet-surfaces-gate** — `cabinet origin`, смоук `-- frontend --` и `make accept SVC=frontend` знают одну кабинетную
   поверхность — сервис `frontend`: адрес второй поверхности в `HTTP_CORS_ORIGINS` и её запуск без привилегий гейт и
   приёмка не сверяют. Триггер: вторая кабинетная поверхность в стеке.
 - **frontend-strategy-line** — строка `<org>/frontend` канона (`docs/reference/ecosystem.md`, «Кто что читает из
